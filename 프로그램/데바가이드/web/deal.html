@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>딜분석기</title>
+<link rel="stylesheet" href="style.css">
+<style>
+
+body{padding:6px 8px;display:flex;flex-direction:column;font-size:12px;height:auto}
+#box{display:inline-flex;flex-direction:column;gap:2px;align-self:flex-start}
+.dr{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:move;line-height:1.25}
+.dr .lb{color:var(--sub);font-weight:700}
+.dr .v{font-family:Bahnschrift,"Segoe UI",sans-serif;font-size:16px;font-weight:700}
+.dr.low .v{color:var(--red)}
+.g{font-weight:800;font-size:10px;padding:1px 6px;border-radius:8px;background:var(--chip);color:var(--sub);font-style:normal}
+.g.low{background:#3a1618;color:var(--red)}
+.g.high,.g.good{background:#16301f;color:#5ee38a}
+/* 위젯: 제목줄·버튼 없음. 평소 아이콘, 보스 결과가 생기면 펼쳐서 45초(설정 deal_show_sec) 보여 주고 다시 아이콘. 펼친 줄을 끌어서 옮김 */
+html,body{overflow:hidden}
+body.mini{padding:0}
+#pill{display:none;width:28px;height:28px;cursor:pointer;background:center/22px no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='12' y='56' width='16' height='32' rx='3' fill='%233b82f6'/><rect x='42' y='36' width='16' height='52' rx='3' fill='%233b82f6'/><rect x='72' y='14' width='16' height='74' rx='3' fill='%23ffd23f'/></svg>")}
+#pill:hover{background-color:var(--chip)}
+body.mini #pill{display:inline-flex;align-self:flex-start}
+body.mini #box{display:none}
+</style>
+</head>
+<body>
+<div id="pill" title="명,치,강 — 보스 전투(30초·100타 넘게)가 끝나면 펼쳐져요. 누르면 마지막 결과"></div>
+<div id="box"></div>
+<script>
+const $ = id => document.getElementById(id);
+let api = null, seen = null, last = null;
+const GC = {"낮음": "low", "높음": "high", "충분": "high", "좋음": "good", "보통": ""};
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]);
+
+const DORD = {hit: 0, crit: 1, strong: 2, pos: 3}, dealRows = r => [...r.rows].sort((a, b) => DORD[a.key] - DORD[b.key]);
+function draw(r) {           // 4줄만: 명중·치명타·강타 (숫자 + 낮음/보통/높음), 위치 (전방·후방 %). 줄을 끌면 옮김
+  if (!r) return;
+  const L = {hit: "명중", crit: "치명타", strong: "강타", pos: "위치"};
+  let h = "";
+  for (const x of dealRows(r)) {
+    const v = x.key === "pos" ? `전 ${Math.round(x.front)}% 후 ${Math.round(x.back)}%` : `${x.value.toFixed(1)}%`;
+    const g = x.key !== "pos" && x.grade ? ` <em class="g ${GC[x.grade] || ""}">${x.grade}</em>` : "";
+    h += `<div class="dr pywebview-drag-region ${GC[x.grade] === "low" ? "low" : ""}"><span class="lb">${L[x.key]}:</span><span class="v">${v}</span>${g}</div>`;
+  }
+  $("box").innerHTML = h;
+}
+
+let foldTimer = 0, showSec = 45;
+function mini(on) {          // 펼치면 showSec 초 뒤 저절로 아이콘으로 (설정 deal_show_sec)
+  clearTimeout(foldTimer);
+  if (!on) foldTimer = setTimeout(() => mini(true), showSec * 1000);   // 접힘 = 아이콘 28×28, 펼침 = 내용 크기
+  if (!on && !last) on = true;
+  document.body.classList.toggle("mini", on);
+  if (!on) draw(last);
+  requestAnimationFrame(() => {
+    const w = Math.ceil((on ? $("pill") : $("box")).getBoundingClientRect().width) + (on ? 0 : 16);
+    api.deal_fit(w, Math.ceil(on ? 28 : document.body.scrollHeight));
+  });
+}
+
+async function poll() {
+  try {
+    const s = await api.deal_state();
+    showSec = s.show_sec || 45;
+    if (seen === null) { seen = s.seq; last = s.last; mini(true); }        // 켤 때는 접힌 채로 (예전 결과는 눌러서 봄)
+    else if (s.seq !== seen) { seen = s.seq; last = s.last; mini(false); } // 새 보스 결과 = 펼침
+  } catch (e) {}
+  setTimeout(poll, 1000);
+}
+$("pill").addEventListener("click", () => mini(false));   // 아이콘 누르면 마지막 결과 (옮기기는 펼친 4줄을 끌어서)
+window.addEventListener("pywebviewready", () => { api = window.pywebview.api; poll(); });
+</script>
+</body>
+</html>

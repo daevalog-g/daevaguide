@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>세팅 위젯</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* 캐릭터 세팅 위젯 (12-20 큰 판, 사용자: 세팅할 땐 한 가지만 봄 → 위 칸을 눌러 아르카나·영혼 각인·주신·스킬·특화·스티그마·기타 중 하나만 크게). 항상 위, 제목줄 없음, 위 줄 끌어 이동, 게임 포커스 안 뺏음 */
+html,body{overflow:hidden}
+body{padding:8px 12px 10px;font-size:12.5px;height:auto}
+#box{width:880px}
+.hd{display:flex;align-items:center;gap:12px;cursor:move;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.hd .nm{display:flex;flex-direction:column;line-height:1.15;min-width:90px}
+.hd .nm b{font-size:16px}.hd .nm span{color:var(--sub);font-size:11px}
+.hd .tot{font-size:34px;font-weight:800;color:var(--gold);font-family:Bahnschrift,"Segoe UI",sans-serif}
+.tiles{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.tile{background:var(--chip);border-radius:7px;padding:3px 7px 4px;min-width:58px;text-align:center;border-bottom:3px solid #f5a524}
+.tile small{display:block;color:var(--sub);font-size:10.5px;white-space:nowrap}
+.tile b{font-size:17px;font-family:Bahnschrift,"Segoe UI",sans-serif;color:#f5a524}
+.tile.ok{border-color:#5ee38a}.tile.ok b{color:#5ee38a}.tile.bad{border-color:var(--red)}.tile.bad b{color:var(--red)}
+.tile.unk{border-color:var(--dim)}.tile.unk b{color:var(--dim)}
+.x{background:none;color:var(--dim);font-size:15px;align-self:flex-start;cursor:pointer}.x:hover{color:var(--txt)}
+.cols{display:block}.tile{cursor:pointer}.tile:hover{background:var(--chip-h)}.tile.on{outline:2px solid var(--blue);background:var(--chip-h)}
+.arc{grid-template-columns:repeat(5,1fr)!important}.at{font-size:13px}.at div{font-size:12.5px!important}.ln .v{font-size:12.5px!important}.ln>span.k{flex-basis:70px!important}
+.sec{background:var(--card);border-radius:9px;padding:7px 9px 8px;margin-bottom:10px}
+.sec h3{margin:0 0 6px;font-size:13px;display:flex;gap:6px;align-items:baseline}
+.sec h3 em{font-style:normal;font-size:13px;color:#f5a524;margin-left:auto;font-family:Bahnschrift,"Segoe UI",sans-serif}
+.sec h3 em.ok{color:#5ee38a}
+.arc{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.at{background:var(--chip);border-radius:7px;padding:4px 7px 5px;border-left:3px solid #f5a524;line-height:1.4}
+.at.ok{border-color:#5ee38a}.at.emp{border-color:var(--dim);opacity:.65}
+.at .p{font-weight:800}.at .p em{font-style:normal;color:var(--gold);font-weight:600;margin-left:2px}.at .p i{font-style:normal;color:#5ee38a;margin-left:4px}
+.at .p u{text-decoration:none;color:var(--red);margin-left:4px;font-size:11px}
+.at div{font-size:11.5px;color:var(--sub)}
+.g2{color:#5ee38a}.gr{color:var(--dim)}.nd b{color:var(--orange)}.u{color:var(--orange);font-weight:700}.nd{color:var(--dim);font-size:11.5px!important;margin-top:2px}.hd .tot small{display:block;font-size:11px;color:var(--orange);font-weight:400;font-family:inherit}
+b.m{color:var(--red);font-weight:700}
+.ln{display:flex;gap:6px;padding:2px 0;border-bottom:1px solid var(--line);line-height:1.45}
+.ln:last-child{border-bottom:0}
+.ln>span.k{flex:0 0 52px;font-weight:700}
+.ln .v{flex:1;color:var(--sub);font-size:11.5px}
+.ln .v s{text-decoration:none;color:#5ee38a}.ln.ok>span.k{color:#5ee38a}
+.okl{color:#5ee38a;font-size:12px;padding:2px 0}
+.sm{color:var(--dim);font-size:11px}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+const $ = id => document.getElementById(id);
+let api = null;
+</script>
+<script src="pet.js"></script>
+<script src="soul_odds.js"></script>
+<script src="setting.js"></script>
+<script>
+let lastHtml = "", TAB = localStorage.getItem("stw_tab") || "arc";
+const AO = ["성배", "양피지", "나침반", "종", "거울", "천칭", "열쇠", "모래시계", "주사위", "등불"];
+const pc = f => f === null ? "-" : stPct(f) + "%";
+const cls = f => f === null ? "unk" : f >= 1 ? "ok" : f > 0 ? "" : "bad";
+const red = (t, miss) => miss ? `<b class="m">${esc(t)}</b>` : esc(t);
+const sec = (title, f, body) => `<div class="sec"><h3>${title}<em class="${f >= 1 ? "ok" : ""}">${pc(f)}</em></h3>${body}</div>`;
+
+function draw(D) {
+  let h;
+  if (!D || !D.guide) {
+    h = `<div class="hd pywebview-drag-region"><div class="nm"><b>세팅</b></div><span class="tiles"></span><button class="x" id="x">✕</button></div>
+      <div class="sm">${!D ? "접속한 캐릭터가 없어요. 게임에서 캐릭터로 접속하면 떠요." : (D.stdOther ? "고른 기준이 이 직업과 달라요." : "비교할 기준이 없어요.") + " 세팅 화면에서 세팅 파일을 불러오거나 기준을 만들어 주세요."}</div>`;
+  } else {
+    ST.data = D;
+    const g = D.guide, c = D.char;
+    const R = stItems(D), {sk, sp, sg, m, total} = R, F = Object.fromEntries(R.items.map(x => [x.k, x.f])), fsk = F.lv, fsp = F.spec, fsg = F.stig;
+    const fetc = null;                                  // 장비·기타 = 정해진 기준 없음 (12-22) → 읽은 값만
+    const T = [["arc", "아르카나", m.arcana], ["soul", "영혼 각인", m.soul], ["lv", "스킬 레벨", fsk], ["spec", "특화", fsp], ["stig", "스티그마", fsg], ["etc", "장비·기타", fetc]];
+    const pq = petSum(D), my = hcMine(D);
+    h = `<div class="hd pywebview-drag-region"><div class="nm pywebview-drag-region"><b>${esc(c.name)}</b><span>${esc(D.cls || "")}</span></div>
+      <span class="tot pywebview-drag-region">${stPct(total)}%${R.few ? `<small>${R.few}</small>` : ""}</span>
+      <span class="tiles pywebview-drag-region">${T.map(([k, l, f]) => `<span class="tile ${cls(f)} ${k === TAB ? "on" : ""}" data-t="${k}"><small>${l}</small><b>${pc(f)}</b></span>`).join("")}${my ? `<span class="tile ${TAB === "hc" ? "on" : ""}" data-t="hc"><small>명중·치명타</small><b>${my.hit}·${my.crit}</b></span>` : ""}<span class="tile ${!pq ? "unk" : pq.ok >= pq.n ? "ok" : ""} ${TAB === "pet" ? "on" : ""}" data-t="pet"><small>펫 이해도</small><b>${pq ? pq.ok + "/" + pq.n : "-"}</b></span></span>
+      <button class="x" id="x" title="위젯 끄기">✕</button></div><div class="cols">`;
+
+    // 1단: 아르카나 10부위
+    const S = m.arcSets, byP = Object.fromEntries(m.arcRows.map(r => [r.part, r]));
+    const SEC = {};
+    SEC.arc = sec("아르카나 <span class='sm'>빨강 = 바꿀 옵션 · 주황 = 레벨 바꾸기</span>", m.arcana, `<div class="arc">` + AO.map(p => {
+      const r = byP[p], set = r && r.setBad ? arcSetHtml(r, S[p]) : S[p] ? `<em>(${S[p]})</em>` : "";
+      if (!r) return `<div class="at emp"><div class="p">${p}${set}</div><div>비어 있음</div></div>`;
+      const ok = r.sc >= 0.99;
+      // 작은 4부위(more 있음)는 추천 2줄이면 완료라 나머지 줄은 회색.
+      // 빨강 = 지금 낀 것 중 바꿀 옵션 (추천에 없음), 주황 = 추천인데 레벨을 올리거나 내려야 함, 밑줄 글 = 대신 넣을 추천
+      const tgt = r.opts.map((o, i) => { const n = esc(o.n.replace(/%$/, "")) + (o.lv != null ? " " + o.lv : "");
+        return !r.hit[i] ? (r.more !== null ? `<span class="gr">${n}</span>` : `<b class="m">${n}</b>`) : r.up[i] ? `<span class="u">${n}→${r.up[i]}</span>` : `<span class="g2">${n}</span>`; }).join("<br>")
+        + (r.hit.includes(false) && r.need.length && r.more !== 0 ? `<div class="nd">${r.more ? `<b>추천 옵션 ${r.more}개 더</b>` : "추천"}: ${r.need.map(esc).join(" · ")}</div>` : "");
+      return `<div class="at ${ok ? "ok" : ""}"><div class="p">${p}${set}${ok ? "<i>✓</i>" : ""}${r.enh < r.goalE ? `<u>+${r.enh}→+${r.goalE}</u>` : ""}</div><div>${tgt}</div></div>`;
+    }).join("") + `</div>`);
+
+    // 2단: 영혼 각인 (팔찌 = 주신 포함)
+    const soulSec = (rows, title, f) => sec(title, f, rows.map(r => {
+      if (r.fixed) return `<div class="ln ok"><span class="k">${esc(r.part)}</span><span class="v">고정 옵션 (전승)</span></div>`;
+      // 내 각인 줄 그대로: 초록 = 맞음, 빨강→주황 = 이 줄을 이걸로 바꾸기 (추가 칸은 추천에 있을 때만)
+      const L = r.lines.map((x, i) => [x, i]).sort((a, b) => (a[0].x ? 1 : 0) - (b[0].x ? 1 : 0)).map(([x, i]) => r.hit[i] ? `<s>${esc(soulName(x.n))}</s>${r.swap[i] ? `<b class="to">→${esc(r.swap[i])}</b>` : ""}` : x.x && !r.swap[i] || r.hit[i] === null ? "" : `<b class="m">${esc(soulName(x.n))}</b>${r.swap[i] ? `<b class="to">→${esc(r.swap[i])}</b>` : ""}`).filter(Boolean);
+      if (r.bindTo != null) L.push(`<b class="bind">+결속${r.bindTo ? " " + esc(r.bindTo) : ""}</b>`);
+      return `<div class="ln ${r.sc >= 0.99 ? "ok" : ""}"><span class="k">${esc(r.part)}</span><span class="v">${L.join(" · ")}${r.better ? `<span class="sm bt">더 좋게: ${esc(r.better[0])}→${esc(r.better[1])}</span>` : ""}</span></div>`;
+    }).join(""));
+    SEC.soul = soulSec(m.soulRows, "영혼 각인 <span class='sm'>초록 = 맞음 · 빨강→주황 = 이 줄을 이걸로 바꾸기 · 보라 = 영혼 결속으로 한 줄 더</span>", m.soul);
+
+    // 3단: 스킬·특화·스티그마·기타
+    const lv = sk.rows.filter(r => !r.ok), spm = sp.rows.filter(r => !r.ok), sgm = sg.rows.filter(r => !r.ok);
+    SEC.lv = sec("스킬 레벨", fsk, lv.length ? lv.map(r => `<div class="ln"><span class="k" style="flex-basis:76px">${esc(r.name)}</span><span class="v">${r.learned ? r.my : "안 배움"} → <b class="m">${r.want}</b></span></div>`).join("") : `<div class="okl">✓ 다 됐어요</div>`);
+    SEC.spec = sec("특화", fsp, spm.length ? spm.map(r => `<div class="ln"><span class="k" style="flex-basis:76px">${esc(r.name)}</span><span class="v">${r.want.map(x => red(x, !r.my.includes(x))).join("·")}</span></div>`).join("") : `<div class="okl">✓ 다 됐어요</div>`);
+    SEC.stig = sec("스티그마", fsg, sg.unknown ? `<div class="sm">접속하면 확인</div>` : sgm.length ? sgm.map(r => `<div class="ln"><span class="v">${r.pick < r.opts.length ? `${r.opts.length}개 중 ${r.pick}개: ` : ""}${r.opts.map(o => red(`${o.name} ${o.lv}`, !(o.on && o.my >= o.lv))).join(" / ")}</span></div>`).join("") : `<div class="okl">✓ 다 됐어요</div>`);
+    SEC.etc = sec("장비·기타", fetc,
+        [["아뮬렛", "아뮬렛"], ["허리띠", "허리띠"], ["펜던트", "펜던트"]].filter(([, p]) => c.gear && c.gear[p]).map(([l, p]) => { const it = c.gear[p], gr = tplGrade(it), x = splitEnh(gr || "유일", it.v);
+          return `<div class="ln"><span class="k">${l}</span><span class="v">${gr || ""} +${x.e}${x.b ? " ◆" + x.b : ""}</span></div>`; }).join("") +
+        (c.wing ? `<div class="ln"><span class="k">날개</span><span class="v">+${c.wing.lv || 0}</span></div>` : ""));
+    if (TAB === "pet") SEC.pet = `<div class="sec"><h3>펫 이해도 <span class="sm">계정 공용</span></h3>${petHtml(D, true)}</div>`;
+    if (my) SEC.hc = `<div class="sec"><h3>내 명중·치명타 <span class="sm">지금 걸린 버프 포함</span></h3>${hcBoxes(D)}</div>`;
+    h += (SEC[TAB] || SEC.arc) + `</div>`;
+  }
+  if (h === lastHtml) return;
+  lastHtml = h;
+  $("box").innerHTML = h;
+  if (D && TAB === "pet") petBind($("box"), D, () => draw(D));
+  pickShow($("box"), ".ln,.at", TAB);
+  $("x").onclick = () => api.stw_toggle(false);
+  requestAnimationFrame(() => api.stw_fit(Math.ceil($("box").getBoundingClientRect().width) + 26, Math.ceil($("box").getBoundingClientRect().height) + 20));
+  document.querySelectorAll(".tile[data-t]").forEach(t => t.onclick = () => { TAB = t.dataset.t; localStorage.setItem("stw_tab", TAB); poll1(); });
+}
+
+async function poll1() {
+  try {
+    const s = await api.stw_state();
+    if (!s.on) return;
+    draw(s.name ? await api.setting_char(s.name, true) : null);
+  } catch (e) { console.error(e); }
+}
+async function poll() { await poll1(); setTimeout(poll, 3000); }
+pickBind($("box"), ".ln,.at", () => TAB);          // 줄 누르면 강조 (setting.js)
+window.addEventListener("pywebviewready", () => { api = window.pywebview.api; poll(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>파티원 위젯</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* 방장툴 게임 위 창 (12-23) — 평소 = 파티원 확인 + 질문 복사, 성역에 들어가면 기믹 배정. 접으면 작은 알약. 게임 입력 없음 (복사만) */
+html,body{overflow:hidden;height:auto}
+body{display:block;font-size:13px}
+#box{display:inline-block;padding:6px;width:336px}
+body.one #box{width:204px}body.raid #box{width:396px}body.mini #box{width:auto;padding:0}
+.h{display:flex;align-items:center;gap:5px;color:var(--sub);font-weight:700;padding:0 0 5px;cursor:move;white-space:nowrap}
+.h .n{color:var(--txt);font-size:15px}.h .n.all{color:#5ee38a}.h .sp{flex:1;align-self:stretch}
+.h button,.tabs button{background:var(--chip);color:var(--sub);border-radius:5px;padding:3px 8px;font-size:12px;font-weight:700}
+.h button:hover,.tabs button:hover{background:var(--chip-h)}
+.hd{width:12px;align-self:stretch;min-height:18px;flex:none;cursor:move;border-radius:4px;background:center/6px 14px no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 14' fill='%239aa3b2'><circle cx='1.2' cy='2' r='1.1'/><circle cx='4.8' cy='2' r='1.1'/><circle cx='1.2' cy='7' r='1.1'/><circle cx='4.8' cy='7' r='1.1'/><circle cx='1.2' cy='12' r='1.1'/><circle cx='4.8' cy='12' r='1.1'/></svg>")}
+.hd:hover{background-color:var(--chip-h)}
+.pl{display:flex;align-items:stretch;padding:2px 2px 2px 3px}
+.me{display:flex;flex-direction:column;gap:1px;padding:2px 7px;background:none;text-align:left;white-space:nowrap}.me:hover{background:var(--chip);border-radius:6px}
+.me span{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--sub);font-weight:700}.me b{font-size:17px;color:var(--gold);line-height:1.25}
+.s{width:18px;height:18px;margin:0;flex:none;pointer-events:none}
+.c{display:flex;gap:5px}.c>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:center;gap:5px;height:26px;border-radius:5px;padding:0 6px;background:var(--card);border:1px solid transparent;color:var(--txt);text-align:left;width:100%}
+button.r:hover{background:var(--chip)}
+.r i:not(.jb){font-style:normal;font-size:11px;width:14px;flex:none;text-align:center;color:var(--dim);font-weight:700}
+.r .jb,.gm .jb{width:17px;height:17px}.r b{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r u{text-decoration:none;font-weight:700;color:#5ee38a}.r.none{opacity:.4}
+.r.ok{background:#13251a;border-color:#2f6b45}.r.new{background:#2a2114;border-color:var(--orange)}.r.on{border-color:var(--blue);background:#1e2a40}
+.qs{display:flex;flex-direction:column;gap:3px;margin-top:6px;max-height:116px;overflow:auto}
+.q{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:5px;padding:3px 3px 3px 8px;flex:none}
+.q span{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q span{cursor:text}.q span:hover{color:var(--gold)}
+.q.ed{flex-direction:column;align-items:stretch;gap:3px;padding:4px;box-shadow:inset 0 0 0 1px var(--blue)}
+.q textarea{width:100%;resize:none;background:#12151a;color:var(--txt);border:0;outline:0;border-radius:4px;padding:4px 6px;font:inherit;font-size:13px;line-height:1.4;user-select:text}
+.q .eb{display:flex;gap:4px;align-items:center}.q small{flex:1;font-size:11px;color:var(--sub);white-space:nowrap}.q .no{background:var(--chip);color:var(--sub);border-radius:5px;padding:3px 9px;font-size:12px;font-weight:700}
+.cp{background:var(--blue);color:#fff;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:700}.cp:hover{filter:brightness(1.12)}.cp.on{background:#2f9e5a}
+.cp.miss:not(.on){background:#ffb347;color:#15171c}
+.cp.big{width:100%;padding:6px;font-size:13px;margin-top:6px}
+/* 기믹 */
+.bs{display:flex;gap:2px;flex:none}.bs button.on{background:#1e2a40;color:var(--txt);box-shadow:inset 0 0 0 1px var(--blue)}
+.tabs{display:flex;gap:3px;margin-bottom:5px}.tabs button{flex:1;padding:4px 2px;white-space:nowrap}.tabs button.far:not(.on){opacity:.45}.tabs button.on{background:#1e2a40;color:var(--txt);box-shadow:inset 0 0 0 1px var(--blue)}
+.gm{display:flex;flex-direction:column;gap:3px}.gm>div{display:flex;align-items:center;gap:5px}.gm>div>em{font-style:normal;flex:none;width:134px;font-size:12px;color:var(--sub);white-space:nowrap}.gm>div>em b{color:var(--txt);font-size:13px}
+.gm>div>span{flex:1;min-width:0;font-size:12px;word-break:keep-all}
+.gm.k{display:grid;grid-template-columns:repeat(3,1fr)}.gm.k>div{flex-direction:column;gap:1px;min-width:0}.gm.k>div>em{width:auto}.gm.k>p{margin:0;align-self:center;text-align:center;font-weight:700;color:var(--dim)}
+.gm .r{flex:1;min-width:0}.gm .r b{font-size:13px}.gm.k .r{flex:none;padding:0 4px}
+.who{border-top:1px solid var(--line);margin-top:6px;padding-top:5px}.who p{margin:0 0 4px;font-size:12px;color:var(--sub)}
+#pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;height:26px;border-radius:6px;background:none;font-weight:700;font-size:14px;white-space:nowrap}
+#pill:hover{background:var(--chip)}#pill.all{color:#5ee38a}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script src="raid_core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let api = null, S = null, mini = false, all = null, inside = null, lastHtml = "", lastFit = "";
+let fight = false, peek = false;               // 보스 전투 중 = 접고 내 자리만, 전투 중에 눌러서 펼쳤으면 그 전투 동안은 펼친 채로
+let ed = null, edErr = "", edKey = "";         // 고치는 중인 질문 (원래 글)
+let tab = {}, sel = null;                      // 성역마다 보던 기믹, 지금 바꾸는 자리
+
+const row = (p, no, o = {}) => p ? `<button class="r ${o.c || ""}" ${o.a || ""} title="${esc(p.job)}">${no ? `<i>${p.no}</i>` : ""}${rIco(p)}<b>${esc(p.name)}</b>${o.u ? `<u>${o.u}</u>` : ""}</button>`
+  : no ? `<div class="r none"><i>${no}</i><b>-</b></div>` : `<button class="r" ${o.a || ""}><b>고르기</b></button>`;
+const two = () => RD.list.some(p => p.no > 5);
+const grid = f => `<div class="c">${(two() ? [0, 5] : [0]).map(k => `<div>${[1, 2, 3, 4, 5].map(n => f(k + n, RD.list.find(p => p.no === k + n))).join("")}</div>`).join("")}</div>`;
+
+function partyHtml() {
+  return grid((no, p) => { const ok = p && S.ok.includes(p.name);
+    return row(p, no, p && {c: ok ? "ok" : S.fresh.includes(p.name) ? "new" : "", u: ok ? "✓" : "", a: `data-ok="${esc(p.name)}"`}); })
+    + (S.qs.length ? `<div class="qs">${S.qs.map((q, i) => ed === q ? `<div class="q ed"><textarea id="ed" rows="2" maxlength="200" spellcheck="false"></textarea><div class="eb"><small>${edErr || "비우면 지워져요"}</small><button class="no" data-e="no">취소</button><button class="cp" data-e="ok">저장</button></div></div>` : `<div class="q" title="${esc(q)}"><span data-ed="${i}" title="눌러서 고치기">${esc(q)}</span><button class="cp" data-q="${i}">복사</button></div>`).join("")}</div>` : "");
+}
+function raidHtml() {                          // 기믹은 한 번에 하나씩. 자리를 누르면 아래에 사람 목록 → 누르면 바뀜
+  const cards = RAIDS[RD.raid].cards, c = cards.find(x => x.id === tab[RD.raid]) || cards.find(x => S.inside && x.boss === S.boss) || cards[0];      // 처음엔 지금(다음) 보스의 기믹
+  let h = S.inside ? "" : `<div class="tabs">${Object.entries(RAIDS).map(([k, r]) => `<button data-r="${k}" class="${k === RD.raid ? "on" : ""}">${r.name}</button>`).join("")}</div>`;
+  h += `<div class="tabs">${cards.map(x => `<button data-t="${x.id}" class="${x === c ? "on" : ""} ${S.inside && S.boss && x.boss !== S.boss ? "far" : ""}">${x.tab}</button>`).join("")}</div>`;
+  if (c.kind === "pair") h += `<div class="gm">${rPairs(c).map((r, i) => `<div><em><b>${r.from}</b> → ${r.to}</em>${r.two.map(p =>
+    row(p, 0, {c: p === r.who ? "on" : "", a: `data-n="${esc(p.name)}" data-i="${i}" data-c="${c.id}"`})).join("") || `<span>사람 없음</span>`}</div>`).join("")}</div>`;
+  else {
+    const s = rSlots(c), one = i => row(s[i], 0, {c: sel === c.id + i ? "on" : "", a: `data-s="${i}" data-c="${c.id}"`});
+    h += c.kind === "clock" ? `<div class="gm k">${RCELL.map(i => i < 0 ? `<p>보스</p>` : `<div><em><b>${c.pos[i]}</b></em>${one(i)}</div>`).join("")}</div>`
+      : `<div class="gm">${c.pos.map((_, i) => `<div><em><b>${c.show[i]}</b></em>${one(i)}</div>`).join("")}${c.rest ? [["11시", 1], ["5시", 2]].map(([t, pt]) =>
+        `<div><em><b>${t}</b> (${pt}파티 나머지)</em><span>${esc(rRest(s)(pt))}</span></div>`).join("") : ""}</div>`;
+    if (sel && sel.startsWith(c.id)) h += `<div class="who"><p>누구로 바꿀까요?</p>${grid((no, p) => row(p, no, p && {c: p === s[+sel.slice(c.id.length)] ? "on" : "", a: `data-w="${no}" data-c="${c.id}"`}))}</div>`;
+  }
+  const m = rMiss(c);
+  return h + `<button class="cp big ${m ? "miss" : ""}" data-copy="${c.id}">${m ? `빈자리 ${m}곳 · 그래도 복사` : "채팅 글 복사"}</button>`;
+}
+const HD = `<i class="hd pywebview-drag-region" title="끌어서 옮기기"></i>`;
+function mineHtml() {                          // 보스 전투 중: 내가 맡은 자리만. 없으면 아이콘만
+  const l = S.inside ? rMine(S.me, S.boss) : [];
+  return `<div class="pl">${HD}` + (l.length ? `<button class="me" data-open="1" title="누르면 펼쳐져요">${l.map(([a, b]) => `<span>${a}<b>${esc(b)}</b></span>`).join("")}</button>`
+    : `<button id="pill" data-open="1" title="누르면 펼쳐져요"><i class="ico ico-sanctum s"></i></button>`) + `</div>`;
+}
+function draw() {
+  const n = RD.list.length, d = S.ok.length, raid = S.view === "raid", cls = d === n ? "all" : "", D = "pywebview-drag-region", war = fight && !peek, small = mini || war || S.wait;
+  document.body.classList.toggle("mini", small);
+  document.body.classList.toggle("raid", raid && !small);
+  document.body.classList.toggle("one", !raid && !two());
+  const h = S.wait ? `<div class="pl">${HD}<div id="pill" title="파티원이 들어오면 저절로 펼쳐져요"><i class="ico ico-sanctum s"></i>${fight ? "" : "파티 기다리는 중"}</div></div>` : war ? mineHtml() : mini ? `<div class="pl">${HD}<button id="pill" data-open="1" class="${raid ? "" : cls}" title="누르면 펼쳐져요"><i class="ico ico-sanctum s"></i>${raid ? "기믹" : `${d} / ${n}`}</button></div>`
+    : `<div class="h ${D}">${HD}<i class="ico ico-sanctum s"></i>${raid ? `<span class="n ${D}">${S.inside ? RAIDS[RD.raid].name : "기믹"}</span>` : `<span class="${D}">확인</span><span class="n ${cls} ${D}">${d} / ${n}</span>`}
+      <span class="sp ${D}"></span>${raid && S.boss ? `<span class="bs" title="지금 보스. 틀리면 눌러서 바꾸세요">${[1, 2].map(n => `<button data-b="${n}" class="${n === S.boss ? "on" : ""}">${n}넴</button>`).join("")}</span>` : ""}<button data-v="${raid ? "party" : "raid"}">${raid ? "파티원" : "기믹"}</button><button data-fold="1">접기</button></div>` + (raid ? raidHtml() : partyHtml());
+  if (h !== lastHtml) {
+    const o = $("ed"), keep = o && [o.value, o.selectionStart, o.selectionEnd, document.activeElement === o];
+    lastHtml = h; $("box").innerHTML = h;
+    const n = $("ed");                          // 적는 중에 명단이 바뀌어 다시 그려도 적던 글은 그대로
+    if (n) { n.value = keep ? keep[0] : ed; if (keep) { n.setSelectionRange(keep[1], keep[2]); if (keep[3]) n.focus(); } }
+    else if (ed !== null) edEnd();              // 전투 시작·접기·다른 화면 → 그만두고 게임으로
+  }
+  const r = $("box").getBoundingClientRect(), f = [Math.ceil(r.width), Math.ceil(r.height)];      // 숨어 있는 동안은 requestAnimationFrame 이 안 돌아서 바로 잼
+  if (f.join() !== lastFit) { lastFit = f.join(); api.ptw_fit(...f); }
+}
+function take(s) {
+  const was = S, fresh = s.fresh.some(x => !was || !was.fresh.includes(x));
+  S = s;
+  Object.assign(RD, {list: s.list, pick: s.pick, raid: s.raid});
+  const a = s.list.length > 0 && s.ok.length === s.list.length;
+  if (s.view === "party" && a && !all) mini = true;                  // 모두 확인 = 저절로 접힘
+  if (all && !a || fresh || was && was.wait && !s.wait || was && s.demo && !was.demo) mini = false;                              // 새 사람이 들어오면 펼침
+  if (inside !== null && s.inside !== inside) { mini = !s.inside && a; sel = null; }    // 성역에 들어가면 기믹이 펼쳐지고, 나오면 파티원으로
+  if (was && was.view !== s.view) sel = null;
+  if (was && (was.boss !== s.boss || was.inside !== s.inside)) { tab = {}; sel = null; }        // 보스가 바뀌면 그 보스 기믹으로
+  if (s.fight !== fight) { fight = s.fight; peek = false; sel = null; }
+  all = a; inside = s.inside;
+  draw();
+}
+async function poll1() { try { take(await api.ptw_state()); } catch (e) { console.error(e); } }
+async function push(d) { await api.party_set(d); await poll1(); }
+async function poll() { await poll1(); setTimeout(poll, 1000); }
+
+// 질문 글 위에 마우스가 있을 때만 누르면 활성화되는 창으로 (ptw_ready)
+let hot = false;
+function heat(on) { if (on !== hot) { hot = on; if (ed === null) api.ptw_ready(on); } }
+document.addEventListener("mousemove", e => heat(!!(e.target.closest && e.target.closest("[data-ed]"))));
+document.documentElement.addEventListener("mouseleave", () => heat(false));
+addEventListener("focus", () => { if (ed !== null && $("ed")) { if (edErr.startsWith("글자 칸")) { edErr = ""; draw(); } $("ed").focus(); } });
+addEventListener("blur", () => { if (ed !== null) api.ptw_ready(true); });          // 적다가 게임을 누름 → 돌아와서 누르면 이어 적기
+// 질문 고치기: 고치는 동안만 키보드를 받고(ptw_edit), 끝나면 게임으로. Enter·Esc 는 뗄 때 처리 (누른 채 돌아가면 게임에 그 키가 들어감)
+async function edStart(i) {
+  ed = S.qs[i]; edErr = ""; edKey = ""; draw();
+  const ok = await api.ptw_edit(true), t = $("ed");
+  if (!t) return;
+  if (!ok) { edErr = "글자 칸을 한 번 눌러 주세요"; draw(); }
+  $("ed").focus(); $("ed").setSelectionRange(999, 999);
+}
+function edEnd() { ed = null; hot = false; edErr = ""; api.ptw_edit(false); draw(); }
+async function edSave() {
+  const t = $("ed"); if (!t) return;
+  if (t.value.trim() === ed || await api.talk_edit(ed, t.value)) { edEnd(); poll1(); }
+  else { edErr = "저장하지 못했어요"; draw(); }
+}
+$("box").addEventListener("keydown", e => {
+  if (e.target.id !== "ed" || e.isComposing || e.keyCode === 229) { edKey = ""; return; }        // 한글 조합을 끝내는 Enter 는 저장이 아님
+  edKey = e.key === "Enter" || e.key === "Escape" ? e.key : "";
+  if (edKey) e.preventDefault();
+});
+$("box").addEventListener("keyup", e => { if (e.target.id === "ed" && edKey && e.key === edKey) { edKey = ""; e.key === "Enter" ? edSave() : edEnd(); } });
+$("box").addEventListener("mousedown", e => { if (e.target.id === "ed" && !document.hasFocus()) api.ptw_edit(true).then(() => $("ed") && $("ed").focus()); });   // 게임을 눌렀다가 돌아와서 이어 적기
+
+$("box").addEventListener("click", async e => {
+  const x = e.target.closest("[data-ed]"); if (x) { edStart(+x.dataset.ed); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.e) d.e === "ok" ? edSave() : edEnd();
+  else if (d.open) { mini = false; peek = fight; draw(); }
+  else if (d.fold) { if (fight) peek = false; else mini = true; draw(); }
+  else if (d.v) push({view: d.v});
+  else if (d.b) { tab = {}; sel = null; push({boss: +d.b}); }
+  else if (d.ok) push({ok: d.ok, on: !S.ok.includes(d.ok)});
+  else if (d.r) { sel = null; push({raid: d.r}); }
+  else if (d.t) { tab[RD.raid] = d.t; sel = null; draw(); }
+  else if (d.n) push({card: d.c, pick: {...RD.pick[d.c], [d.i]: d.n}});
+  else if (d.s) { sel = sel === d.c + d.s ? null : d.c + d.s; draw(); }
+  else if (d.w) { rPickSet(d.c, +sel.slice(d.c.length), RD.list.find(p => p.no === +d.w)); sel = null; push({card: d.c, pick: RD.pick[d.c]}); }
+  else if (d.q || d.copy) {
+    const t = b.textContent, ok = await api.copy_text(d.q ? S.qs[d.q] : rText(rCardOf(d.copy)));
+    b.textContent = ok ? "복사됨!" : "복사 실패"; b.classList.toggle("on", !!ok);
+    setTimeout(() => { b.textContent = t; b.classList.remove("on"); }, 1500);
+  }
+});
+window.addEventListener("pywebviewready", () => { api = window.pywebview.api; poll(); });
+</script>
+</body>
+</html>
