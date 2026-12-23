@@ -1,0 +1,26 @@
+# 실행하면 생기는 개인 기록·설정 (캐릭터 이름 등)
+데이터/*
+!데이터/imprint_ids.json
+!데이터/참고자료/
+!데이터/데바가이드/
+데이터/데바가이드/*
+!데이터/데바가이드/cube_templates.npz
+!데이터/데바가이드/cube_big_templates.npz
+!데이터/데바가이드/cube_new_templates.npz
+!데이터/데바가이드/setting_guide.json
+!데이터/데바가이드/deal_baseline.json
+!데이터/데바가이드/daevanion_weights.json
+!데이터/데바가이드/daevanion_order.json
+!데이터/데바가이드/ranker_guide.json
+기록/
+*.jsonl
+*.log
+*.tmp
+
+# 빌드 결과
+build/
+dist/
+*.spec
+*.exe
+__pycache__/
+*.pyc

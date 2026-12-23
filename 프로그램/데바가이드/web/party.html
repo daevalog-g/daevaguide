@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>파티원 위젯</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* 게임 위 창 (12-23) — 평소 = 한국어 인증 표시 (12-29), 성역에 들어가면 기믹 배정. 접으면 작은 알약. 게임 입력 없음 (복사만) */
+/* --a = 배경 진하기 (데바가이드 딜미터기 탭의 배경 투명도). 글자·막대·버튼은 그대로, 비칠수록 글자 둘레를 어둡게 */
+:root{--a:1;--bg:rgba(15,17,21,var(--a));--card:rgba(24,27,33,var(--a))}
+html{background:none}.dl,.dm p{background:rgba(18,21,26,calc(var(--a)*var(--a)))}
+.clear #box{text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000}.clear .dl>s{opacity:.5}.clear .dl .pw,.clear .dl em,.clear .dl span small,.clear .dl>i,.clear .dm i,.clear .dm small,.clear .h{color:#e8eaf0}
+html,body{overflow:hidden;height:auto}
+body{display:block;font-size:13px}
+#box{display:inline-block;padding:6px;width:336px}
+/* 딜 순위 = 레이싱 모양. 배경이 비쳐도 내 줄(금색)은 진하게. 움직임은 .fx 일 때만, transform·opacity 만 써서 가볍게 */
+#box.d{width:396px;padding:6px 12px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px)}
+#box.d .h .n{font-size:20px;font-style:italic;font-weight:900;font-variant-numeric:tabular-nums;margin-right:2px}/* 전체 딜 = 줄들의 딜 숫자와 오른쪽 끝을 맞춤 */
+#box.d .tot{display:flex;align-items:baseline;gap:8px;padding:0 51px 4px 7px;font-variant-numeric:tabular-nums}#box.d .tot small{font-size:13px;font-weight:700;color:var(--sub)}#box.d .tot b{margin-left:auto;font-size:19px;font-weight:900;line-height:1.2}
+#box.d .tot.sum b{font-size:14px;font-weight:700;color:#cfd6e0}
+.hpb{height:5px;background:var(--chip);overflow:hidden;margin:0 0 6px;transform:skewX(-30deg)}.hpb i{display:block;height:100%;transform-origin:0 0;background:#ff2d3d}
+.rl{position:relative;display:flex;align-items:center;gap:6px;height:28px;padding:0 7px;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #000,0 1px 2px #000}.rl>*{position:relative;flex:none}
+.rl .pn{position:absolute;inset:0;overflow:hidden;border-radius:2px;transform:skewX(-16deg);background:rgba(33,37,45,calc(.85*var(--a)))}
+.rl s{will-change:transform;position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 28%,transparent),color-mix(in srgb,var(--c) 68%,#0c0e12))}
+.rl .rk{width:29px;margin-left:-3px;font-size:22px;font-style:italic;font-weight:900;text-align:center;letter-spacing:-2px}.rl .jb{width:17px;height:17px}
+.rl b{text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000;flex:0 1 auto;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl .pw{color:#cfd6e0}.rl.un b{color:#cfd6e0}
+.rl span{margin-left:auto;font-weight:800;font-size:16px;transform-origin:100% 50%;white-space:nowrap}.rl em{font-style:normal;width:38px;text-align:right;font-size:12px;font-weight:700;color:#cfd6e0}
+.rl.mi{height:35px}.rl.mi .pn{background:rgba(90,68,0,.94);box-shadow:inset 0 0 0 2px var(--gold)}.rl.mi .rk{color:var(--gold);font-size:26px}.rl.mi b{font-size:16px;font-weight:800;color:#ffe08a}.rl.mi span{font-size:20px}.rl.mi em,.rl.mi .pw{color:#ffe9b0}
+.rl .fl{position:absolute;inset:0;opacity:0;pointer-events:none;transform:skewX(-16deg);background:linear-gradient(90deg,transparent,#fff 60%,transparent)}
+.rl .ht{position:absolute;right:139px;opacity:0;pointer-events:none;white-space:nowrap;font-size:13px;font-weight:900}.rl.mi .ht{right:163px}
+.dls.bad .rl s{opacity:.35}.clear #box.d .tot small{color:#e8eaf0}
+.spot{display:flex;align-items:baseline;gap:8px;background:#2a2410;border-radius:5px;padding:4px 9px;margin-bottom:4px;color:var(--sub);font-weight:700}.spot b{font-size:17px;color:var(--gold)}
+#box.p{width:300px}#box.p.two{width:548px}body.raid #box{width:396px}body.mini #box{width:auto;padding:0}
+.h{display:flex;align-items:center;gap:5px;color:var(--sub);font-weight:700;padding:0 0 5px;cursor:move;white-space:nowrap}
+.h .n{color:var(--txt);font-size:15px}.h .n.all{color:#5ee38a}.h .sp{flex:1;align-self:stretch}
+.h button,.tabs button{background:var(--chip);color:var(--sub);border-radius:5px;padding:3px 8px;font-size:12px;font-weight:700}
+.h button:hover,.tabs button:hover{background:var(--chip-h)}
+.hd{width:12px;align-self:stretch;min-height:18px;flex:none;cursor:move;border-radius:4px;background:center/6px 14px no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 14' fill='%239aa3b2'><circle cx='1.2' cy='2' r='1.1'/><circle cx='4.8' cy='2' r='1.1'/><circle cx='1.2' cy='7' r='1.1'/><circle cx='4.8' cy='7' r='1.1'/><circle cx='1.2' cy='12' r='1.1'/><circle cx='4.8' cy='12' r='1.1'/></svg>")}
+.hd:hover{background-color:var(--chip-h)}
+.pl{display:flex;align-items:stretch;padding:2px 2px 2px 3px}
+.me{display:flex;flex-direction:column;gap:1px;padding:2px 7px;background:none;text-align:left;white-space:nowrap}.me:hover{background:var(--chip);border-radius:6px}
+.me span{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--sub);font-weight:700}.me b{font-size:17px;color:var(--gold);line-height:1.25}
+.s{width:18px;height:18px;margin:0;flex:none;pointer-events:none}
+.c{display:flex;gap:5px}.c>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.r{display:flex;align-items:center;gap:5px;height:26px;border-radius:5px;padding:0 6px;background:var(--card);border:1px solid transparent;color:var(--txt);text-align:left;width:100%}
+button.r:hover{background:var(--chip)}
+.r i:not(.jb){font-style:normal;font-size:11px;width:14px;flex:none;text-align:center;color:var(--dim);font-weight:700}
+.r .jb,.gm .jb{width:17px;height:17px}.r b{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r u{text-decoration:none;font-weight:700;color:#5ee38a}.r.none{opacity:.4}
+.r.ok{background:#13251a;border-color:#2f6b45}.r.new{background:#2a2114;border-color:var(--orange)}.r.on{border-color:var(--blue);background:#1e2a40}
+.pr{height:auto;min-height:30px;cursor:default}.pr b{cursor:default}.pr .ce{font-size:12px;white-space:nowrap}
+.k{flex:none;background:var(--blue);color:#fff;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap}.k:hover{filter:brightness(1.12)}.k.g{background:var(--chip);color:var(--sub)}.k.on{background:#1d3a28;color:#5ee38a}.k.x{background:#a83232}
+.k.m,.k.m:hover{background:none;color:var(--dim);padding:3px 2px;font-weight:400;filter:none}
+.r.ask{background:#2a1618;border-color:#7a3034}.r.ask b{flex:1;font-size:12.5px;white-space:normal;line-height:1.3}
+.er{margin-top:5px;font-size:12px;color:var(--orange)}
+.cp{background:var(--blue);color:#fff;border-radius:5px;padding:3px 9px;font-size:12px;font-weight:700}.cp:hover{filter:brightness(1.12)}.cp.on{background:#2f9e5a}
+.cp.miss:not(.on){background:#ffb347;color:#15171c}
+.cp.big{width:100%;padding:6px;font-size:13px;margin-top:6px}
+/* 기믹 */
+.bs{display:flex;gap:2px;flex:none}.bs button.on{background:#1e2a40;color:var(--txt);box-shadow:inset 0 0 0 1px var(--blue)}
+.tabs{display:flex;gap:3px;margin-bottom:5px}.tabs button{flex:1;padding:4px 2px;white-space:nowrap}.tabs button.far:not(.on){opacity:.45}.tabs button.on{background:#1e2a40;color:var(--txt);box-shadow:inset 0 0 0 1px var(--blue)}
+.my{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}.my p{flex-basis:100%;margin:0;font-size:12px;color:var(--sub);font-weight:700}.my button{flex:1 0 21%;background:var(--chip);color:var(--txt);border-radius:5px;padding:5px 4px;font-size:13px;font-weight:700;white-space:nowrap}.my button:hover{background:var(--chip-h)}.my button.on{background:#2a2410;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.rec{font-size:12px;color:var(--orange);margin-bottom:4px}.rec.on{color:#5ee38a}.guess{opacity:.7}
+.gm{display:flex;flex-direction:column;gap:3px}.gm>div{display:flex;align-items:center;gap:5px}.gm>div>em{font-style:normal;flex:none;width:134px;font-size:12px;color:var(--sub);white-space:nowrap}.gm>div>em b{color:var(--txt);font-size:13px}
+.gm>div>span{flex:1;min-width:0;font-size:12px;word-break:keep-all}
+.gm.k{display:grid;grid-template-columns:repeat(3,1fr)}.gm.k>div{flex-direction:column;gap:1px;min-width:0}.gm.k>div>em{width:auto}.gm.k>p{margin:0;align-self:center;text-align:center;font-weight:700;color:var(--dim)}
+.gm .r{flex:1;min-width:0}.gm .r b{font-size:13px}.gm.k .r{flex:none;padding:0 4px}
+.who{border-top:1px solid var(--line);margin-top:6px;padding-top:5px}.who p{margin:0 0 4px;font-size:12px;color:var(--sub)}
+#pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 4px;height:26px;border-radius:6px;background:none;font-weight:700;font-size:14px;white-space:nowrap}
+#pill:hover{background:var(--chip)}#pill.all{color:#5ee38a}
+</style>
+</head>
+<body>
+<div id="box"></div>
+<script src="raid_core.js"></script>
+<script src="dps_core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let api = null, S = null, mini = false, all = null, inside = null, lastHtml = "", lastFit = "";
+let fight = false, peek = false;               // 보스 전투 중 = 접고 내 자리만, 전투 중에 눌러서 펼쳤으면 그 전투 동안은 펼친 채로
+let ask = "", note = "";                       // 신고할지 묻는 이름, 신고 결과 한 줄
+let tab = {}, sel = null;                      // 성역마다 보던 기믹, 지금 바꾸는 자리
+
+const row = (p, no, o = {}) => p ? `<button class="r ${o.c || ""}" ${o.a || ""} title="${esc(p.job)}">${no ? `<i>${p.no}</i>` : ""}${rIco(p)}<b>${esc(p.name)}</b>${o.u ? `<u>${o.u}</u>` : ""}</button>`
+  : no ? `<div class="r none"><i>${no}</i><b>-</b></div>` : `<button class="r" ${o.a || ""}><b>고르기</b></button>`;
+const two = () => RD.list.some(p => p.no > 5);
+const grid = f => `<div class="c">${(two() ? [0, 5] : [0]).map(k => `<div>${[1, 2, 3, 4, 5].map(n => f(k + n, RD.list.find(p => p.no === k + n))).join("")}</div>`).join("")}</div>`;
+
+const done = p => p.cert;
+function person(no, p) {                       // 인증함 = 태극기 한국어 인증, 아니면 표시 없음 (서버가 확인한 것만)
+  if (!p) return two() ? `<div class="r pr none"><i>${no}</i><b>-</b></div>` : "";
+  const n = esc(p.name), none = S.demo || S.kr.agree && !S.kr.err ? `<small class="k m">표시 없음</small>` : "";
+  if (p.cert && ask === p.name) return `<div class="r pr ask"><b>${n} · 말이 안 통해요</b><button class="k x" data-rep="${n}">신고</button><button class="k g" data-ask="">취소</button></div>`;
+  return `<div class="r pr ${p.cert ? "ok" : S.fresh.includes(p.name) ? "new" : ""}" title="${n} · ${esc(p.job)}"><i>${p.no}</i>${rIco(p)}<b>${n}</b>` + (p.cert
+    ? `<u class="ce" title="한국어 인증"><i class="kf"></i> 인증</u>${p.mine || S.demo ? "" : p.sent ? `<small class="k m">신고함</small>` : `<button class="k g" data-ask="${n}" title="한국어로 말이 안 통하면 누르세요. 누가 했는지는 상대에게 안 보여요">신고</button>`}`
+    : p.mine ? (S.kr.agree && (S.kr.ok || S.kr.locked || S.kr.err) ? none : `<button class="k" data-cert="1">인증하기</button>`)
+    : none) + `</div>`;
+}
+function partyHtml() {
+  return grid(person) + (S.kr.agree && S.kr.err && !S.demo ? `<div class="er">지금은 인증을 확인할 수 없어요</div>` : "") + (note ? `<div class="er">${esc(note)}</div>` : "");
+}
+function raidHtml() {                          // 기믹은 한 번에 하나씩. 자리를 누르면 아래에 사람 목록 → 누르면 바뀜
+  const cards = RAIDS[RD.raid].cards, c = cards.find(x => x.id === tab[RD.raid]) || cards.find(x => S.inside && x.boss === S.boss) || cards[0];      // 처음엔 지금(다음) 보스의 기믹
+  let h = S.inside ? "" : `<div class="tabs">${Object.entries(RAIDS).map(([k, r]) => `<button data-r="${k}" class="${k === RD.raid ? "on" : ""}">${r.name}</button>`).join("")}</div>`;
+  h += `<div class="tabs">${cards.map(x => `<button data-t="${x.id}" class="${x === c ? "on" : ""} ${S.inside && S.boss && x.boss !== S.boss ? "far" : ""}">${x.tab}</button>`).join("")}</div>`;
+  const sent = RD.sent.includes(c.id), own = RD.own[c.id];
+  if (!S.demo) h += `<div class="my"><p>방장이 정해 준 내 자리${own != null ? " · 한 번 더 누르면 지워져요" : "가 있으면 누르세요"}</p>${(c.my || c.pos).map((t, i) => `<button data-own="${i}" data-c="${c.id}" class="${i === own ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  h += `<div class="rec ${sent && own == null ? "on" : ""}">${sent && own == null ? "복사한 배정이에요" : "추천 배정이에요. 방장이 정한 것과 다를 수 있어요"}</div><div class="${sent && own == null ? "" : "guess"}">`;
+  if (c.kind === "pair") h += `<div class="gm">${rPairs(c).map((r, i) => `<div><em><b>${r.from}</b> → ${r.to}</em>${r.two.map(p =>
+    row(p, 0, {c: p === r.who ? "on" : "", a: `data-n="${esc(p.name)}" data-i="${i}" data-c="${c.id}"`})).join("") || `<span>사람 없음</span>`}</div>`).join("")}</div>`;
+  else {
+    const s = rSlots(c), one = i => row(s[i], 0, {c: sel === c.id + i ? "on" : "", a: `data-s="${i}" data-c="${c.id}"`});
+    h += c.kind === "clock" ? `<div class="gm k">${RCELL.map(i => i < 0 ? `<p>보스</p>` : `<div><em><b>${c.pos[i]}</b></em>${one(i)}</div>`).join("")}</div>`
+      : `<div class="gm">${c.pos.map((_, i) => `<div><em><b>${c.show[i]}</b></em>${one(i)}</div>`).join("")}${c.rest ? [["11시", 1], ["5시", 2]].map(([t, pt]) =>
+        `<div><em><b>${t}</b> (${pt}파티 나머지)</em><span>${esc(rRest(s)(pt))}</span></div>`).join("") : ""}</div>`;
+    if (sel && sel.startsWith(c.id)) h += `<div class="who"><p>누구로 바꿀까요?</p>${grid((no, p) => row(p, no, p && {c: p === s[+sel.slice(c.id.length)] ? "on" : "", a: `data-w="${no}" data-c="${c.id}"`}))}</div>`;
+  }
+  const m = rMiss(c);
+  return h + `</div><button class="cp big ${m ? "miss" : ""}" data-copy="${c.id}">${m ? `빈자리 ${m}곳 · 그래도 복사` : "채팅 글 복사"}</button>`;
+}
+const HD = `<i class="hd pywebview-drag-region" title="끌어서 옮기기"></i>`;
+function mineHtml() {                          // 보스 전투 중: 내가 맡은 자리만. 없으면 아이콘만
+  const l = S.inside ? rMine(S.me, S.boss) : [];
+  return `<div class="pl">${HD}` + (l.length ? `<button class="me" data-open="1" title="누르면 펼쳐져요">${l.map(([a, b]) => `<span>${a}<b>${esc(b)}</b></span>`).join("")}</button>`
+    : `<button id="pill" data-open="1" title="누르면 펼쳐져요"><i class="ico ico-sanctum s"></i></button>`) + `</div>`;
+}
+let dfold = false, away = 0, auto = 0, seen = 0;                    // 딜 순위: 접어 둠, 이 판(seq)은 다른 화면을 보는 중
+const meter = () => S.dps && away !== S.dps.seq ? S.dps : null;
+function dpsHtml(r) {                          // 보스전 = 파티원 딜 순위. 끝나면 다음 보스전이나 던전을 나갈 때까지 결과가 남음
+  const D = "pywebview-drag-region", me = S.inside && S.allow.raid && r.live ? rMine(S.me, S.boss) : []; const many = r.rows.length > 5 || S.list.length > 5;
+  return `<div class="h ${D}">${HD}<span class="n ${D}" id="d-t"></span><span class="${D}" id="d-h"></span><span class="sp ${D}"></span>${
+    S.allow.raid && S.inside ? `<button data-away="raid">기믹</button>` : S.allow.party && !r.live ? `<button data-away="party">파티원</button>` : ""}<button data-dfold="1">접기</button></div>`
+    + (r.live ? `<div class="hpb"><i id="d-b"></i></div>` : "")
+    + (r.rows.length > 1 ? `<div class="tot" title="${many ? "포스" : "파티"} 모두의 1초당 딜을 더한 값"><small>${many ? "포스" : "파티"} 전체 DPS</small><b id="d-a"></b></div>` : "")
+    + `<div class="tot sum"><small>총 딜</small><b id="d-s"></b></div>`
+    + me.map(([a, b]) => `<div class="spot">${a} 내 자리 <b>${esc(b)}</b></div>`).join("")
+    + `${dWarn(r)}<div class="dls" id="d-r"></div>`
+    + (!r.live && r.mine ? dMine(r.mine.c) : "")
+    + (r.rows.some(x => !x.name) ? `<div class="dnote">이름을 못 읽은 사람은 직업으로 보여요</div>` : "");
+}
+let TOT = {};
+function dpsFill(r) {                          // 바뀌는 것만: 시간·보스 체력·전체 딜·줄
+  const put = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+  const ph = r.dum ? "허수아비" : r.ph ? `${r.ph}페이즈` : "";
+  put("d-t", dTime(r.sec)); if (!r.live) put("d-h", ph + " " + r.end);
+  if (TOT.seq !== r.seq) { D_RUN.delete(TOT.sum); D_RUN.delete(TOT.hp); TOT = {seq: r.seq, sum: {put: v => put("d-a", (TOT.bad ? "약 " : "") + dAll(v))}, hp: {put: v => {
+    if (TOT.live) put("d-h", TOT.dum ? "허수아비 1분" : `${TOT.ph || "보스"} ${v.toFixed(1)}%`);
+    if ($("d-b")) $("d-b").style.transform = `scaleX(${v / 100})`; }}}; }
+  Object.assign(TOT, {bad: r.bad, live: r.live, dum: r.dum, ph});
+  put("d-s", (r.bad ? "약 " : "") + dSum(r.total));
+  dGlide(TOT.sum, r.total / r.sec, S.fx); if (r.live) dGlide(TOT.hp, r.hp, S.fx);
+  if ($("d-r")) dSync($("d-r"), r, S.list.filter(p => p.cert).map(p => p.name), S.fx);
+}
+let quick = 0;
+async function live() {                        // 싸우는 중이고 펼쳐져 있을 때만 0.2초마다 진짜 값을 새로 받음
+  quick = 0;
+  if (!S.dps || !S.dps.live || !meter() || dfold) return;
+  const t = performance.now();
+  try {
+    const r = await api.dps_live();
+    if (!r) { poll1(); return; }                // 끝남 → 결과 화면으로
+    if (S.dps && S.dps.live && S.dps.seq === r.seq) { Object.assign(S.dps, r); draw(); }
+  } catch (e) { console.error(e); return; }
+  if (!quick) quick = setTimeout(live, Math.max(50, 200 - (performance.now() - t)));
+}
+function draw() {
+  const n = RD.list.length, d = RD.list.filter(done).length, raid = S.view === "raid", cls = d === n ? "all" : "", D = "pywebview-drag-region", M = meter(), war = fight && !peek && (!M || dfold), small = M ? dfold : mini || war || S.wait || S.idle;
+  document.body.classList.toggle("mini", small);
+  document.body.classList.toggle("raid", raid && !small && !M);
+  $("box").className = small || raid && !M ? "" : M ? "d" : two() ? "p two" : "p";
+  const h = M && !dfold ? dpsHtml(M) : M && !fight ? `<div class="pl">${HD}<button id="pill" data-open="1" title="누르면 딜 순위가 펼쳐져요"><i class="ico ico-dps s"></i></button></div>` : S.idle && !M ? `<div class="pl">${HD}<div id="pill" title="보스를 치기 시작하면 딜 순위로 바뀌어요"><i class="ico ico-dps s"></i>보스 기다리는 중</div></div>` : S.wait && !M ? `<div class="pl">${HD}<div id="pill" title="파티원이 들어오면 저절로 펼쳐져요"><i class="ico ico-${raid ? "sanctum" : "korean"} s"></i>${fight ? "" : "파티 기다리는 중"}</div></div>` : war ? mineHtml() : mini ? `<div class="pl">${HD}<button id="pill" data-open="1" class="${raid ? "" : cls}" title="누르면 펼쳐져요"><i class="ico ico-${raid ? "sanctum" : "korean"} s"></i>${raid ? "기믹" : `${d} / ${n}`}</button></div>`
+    : `<div class="h ${D}">${HD}<i class="ico ico-${raid ? "sanctum" : "korean"} s"></i>${raid ? `<span class="n ${D}">${S.inside ? RAIDS[RD.raid].name : "기믹"}</span>` : `<span class="${D}">인증</span><span class="n ${cls} ${D}">${d} / ${n}</span>`}
+      <span class="sp ${D}"></span>${raid && S.boss ? `<span class="bs" title="지금 보스. 틀리면 눌러서 바꾸세요">${[1, 2].map(n => `<button data-b="${n}" class="${n === S.boss ? "on" : ""}">${n}넴</button>`).join("")}</span>` : ""}${S.allow.party && S.allow.raid ? `<button data-v="${raid ? "party" : "raid"}">${raid ? "파티원" : "기믹"}</button>` : ""}${S.dps ? `<button data-away="">딜</button>` : ""}<button data-fold="1">접기</button></div>` + (raid ? raidHtml() : partyHtml());
+  if (h !== lastHtml) {
+    const keep = $("d-r"); lastHtml = h; $("box").innerHTML = h;
+    TOT.seq = null;
+    if (keep && $("d-r")) $("d-r").replaceWith(keep);          // 위쪽만 바뀌었으면 줄은 그대로 씀 (움직임이 안 끊기게)
+  }
+  if (M && !dfold) { dpsFill(M); if (M.live && !quick) quick = setTimeout(live, 200); }
+  const r = $("box").getBoundingClientRect(), f = [Math.ceil(r.width), Math.ceil(r.height)];      // 숨어 있는 동안은 requestAnimationFrame 이 안 돌아서 바로 잼
+  if (f.join() !== lastFit) { lastFit = f.join(); api.ptw_fit(...f); }
+}
+function take(s) {
+  const was = S, fresh = s.fresh.some(x => !was || !was.fresh.includes(x));
+  S = s;
+  document.documentElement.style.setProperty("--a", 1 - (s.clear || 0) / 100);
+  $("box").style.zoom = (s.zoom || 100) / 100;
+  document.documentElement.classList.toggle("clear", s.clear > 0);
+  Object.assign(RD, {list: s.list, pick: s.pick, sent: s.sent, own: s.own, raid: s.raid});
+  const a = s.list.length > 0 && s.list.every(p => p.cert);
+  if (s.view === "party" && a && !all) mini = true;                  // 모두 인증 = 저절로 접힘
+  if (all && !a || fresh || was && was.wait && !s.wait || was && s.demo && !was.demo) mini = false;                              // 새 사람이 들어오면 펼침
+  if (inside !== null && s.inside !== inside) { mini = !s.inside && a; sel = null; }    // 성역에 들어가면 기믹이 펼쳐지고, 나오면 파티원으로
+  if (was && was.view !== s.view) sel = null;
+  if (was && (was.boss !== s.boss || was.inside !== s.inside)) { tab = {}; sel = null; }        // 보스가 바뀌면 그 보스 기믹으로
+  const m = s.dps;
+  if (m && m.live && auto && auto !== m.seq) { dfold = false; auto = 0; }                      // 저절로 접힌 것은 다음 보스를 치면 다시 펼침 (직접 접은 것은 그대로)
+  if (was && was.dps && was.dps.live && m && !m.live && (m.dum || m.end === "처치") && seen !== m.seq && !dfold) {
+    seen = m.seq;
+    setTimeout(() => { if (S.dps && S.dps.seq === m.seq && !S.dps.live && !dfold) { dfold = true; auto = m.seq; draw(); } }, m.dum ? 10000 : 7000);
+  }
+  if (s.fight !== fight) { fight = s.fight; peek = false; sel = null; }
+  all = a; inside = s.inside;
+  draw();
+}
+async function poll1() { try { take(await api.ptw_state()); } catch (e) { console.error(e); } }
+async function push(d) { await api.party_set(d); await poll1(); }
+async function poll() { await poll1(); setTimeout(poll, 1000); }
+
+$("box").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.open) { if (meter()) dfold = false; else { mini = false; peek = fight; } draw(); }
+  else if (d.dfold) { dfold = true; auto = 0; draw(); }
+  else if ("away" in d) { away = d.away ? S.dps.seq : 0; dfold = false; mini = false; peek = fight; if (d.away) push({view: d.away}); else draw(); }
+  else if (d.fold) { if (fight) peek = false; else mini = true; draw(); }
+  else if (d.cert) api.kr_open();
+  else if ("ask" in d) { ask = d.ask; draw(); }
+  else if (d.rep) { ask = ""; const r = await api.kr_report(d.rep); note = r.error || "신고했어요"; draw(); setTimeout(() => { note = ""; draw(); }, 4000); }
+  else if (d.v) push({view: d.v});
+  else if (d.b) { tab = {}; sel = null; push({boss: +d.b}); }
+  else if (d.r) { sel = null; push({raid: d.r}); }
+  else if (d.t) { tab[RD.raid] = d.t; sel = null; draw(); }
+  else if (d.n) push({card: d.c, pick: {...RD.pick[d.c], [d.i]: d.n}});
+  else if (d.s) { sel = sel === d.c + d.s ? null : d.c + d.s; draw(); }
+  else if (d.w) { rPickSet(d.c, +sel.slice(d.c.length), RD.list.find(p => p.no === +d.w)); sel = null; push({card: d.c, pick: RD.pick[d.c]}); }
+  else if (d.own) { sel = null; push({own: d.c, at: RD.own[d.c] === +d.own ? null : +d.own}); }
+  else if (d.copy) {
+    const t = b.textContent, names = rNames(), ok = await api.copy_text(rText(rCardOf(d.copy)));
+    b.textContent = ok ? "복사됨!" : "복사 실패"; b.classList.toggle("on", !!ok);
+    setTimeout(() => { b.textContent = t; b.classList.remove("on"); if (ok) push({copied: d.copy, names}); }, 1200);      // 이 배정을 쓴다는 뜻 → 전투 중에 내 자리가 나옴
+  }
+});
+window.addEventListener("pywebviewready", () => { api = window.pywebview.api; poll(); });
+</script>
+</body>
+</html>
